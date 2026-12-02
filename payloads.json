@@ -1,0 +1,57 @@
+{
+  "name": "PS5 FAT Digital - FW 13.60",
+  "payloads": [
+    {
+      "id": "ps5-mvfg-base",
+      "name": "ps5-mvfg (Base PS5)",
+      "filename": "baseps5.elf",
+      "url": "https://github.com/Swordpdf/ps5-mvfg/releases/download/v0.4/baseps5.elf",
+      "version": "v0.4",
+      "last_update": "2026-11-30",
+      "description": "Standalone Base PS5 build for GTA VI PPSA38500. See upstream requirements.",
+      "category": "Frame Generation",
+      "checksum": "ee6fb62a428aaf1d67d938c9c4950d757126a9b6622b2083c7d3366c70298057",
+      "author": "Swordpdf",
+      "source": "https://github.com/Swordpdf/ps5-mvfg"
+    },
+    {
+      "id": "lpz-framegen",
+      "name": "LPZ-Framegen",
+      "filename": "lpz_framegen.elf",
+      "url": "https://github.com/Lilpez/LPZ-Framegen/releases/download/v1.1.1/lpz_framegen.elf",
+      "version": "v1.1.1",
+      "last_update": "2026-11-30",
+      "description": "GTA VI frame generation on Base PS5. See release notes and catalog README for limitations.",
+      "category": "Frame Generation",
+      "checksum": "8990eeb7b90c5d740bed949bc4578288db2bda99c7eba328ce0afd463feccbd0",
+      "author": "Lilpez",
+      "source": "https://github.com/Lilpez/LPZ-Framegen"
+    },
+    {
+      "id": "vi-patch",
+      "name": "VI-Patch",
+      "filename": "vi-patch.elf",
+      "url": "https://github.com/ZiZc3/VI-Patch/releases/download/v1.9.1/vi-patch.elf",
+      "version": "v1.9.1",
+      "last_update": "2026-12-02",
+      "description": "GTA VI PPSA38500 patches. See catalog README for Custom Radio compatibility.",
+      "category": "Game Patches",
+      "checksum": "38334bccd19fa12fe86b430b41873c0c635ec558c51f3ff53f03a487fa48eb2b",
+      "author": "ZiZc3",
+      "source": "https://github.com/ZiZc3/VI-Patch"
+    },
+    {
+      "id": "kstuff-ng",
+      "name": "kstuff-ng",
+      "filename": "kstuff.elf",
+      "url": "https://github.com/EchoStretch/kstuff-ng/releases/download/v1.00/kstuff.elf",
+      "version": "v1.00",
+      "last_update": "2026-11-30",
+      "description": "Upstream beta. See catalog README for firmware compatibility and reported regressions.",
+      "category": "System",
+      "checksum": "bcd6374418c96c1c52cee0bc2d1940e45d997e4ecd4f81ef032db65ca9aa195c",
+      "author": "EchoStretch",
+      "source": "https://github.com/EchoStretch/kstuff-ng"
+    }
+  ]
+}

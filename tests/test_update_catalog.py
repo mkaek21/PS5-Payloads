@@ -1,0 +1,151 @@
+import hashlib
+import io
+import json
+import struct
+import tempfile
+import unittest
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts import update_catalog as updater
+
+
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        fixture = tempfile.TemporaryDirectory()
+        self.addCleanup(fixture.cleanup)
+        root = Path(fixture.name)
+        self.catalog = root / "payloads.json"
+        self.approvals_file = root / "approvals.json"
+        self.payload_id = next(iter(updater.SOURCES))
+        self.elf = bytearray(64)
+        self.elf[:7] = b"\x7fELF\x02\x01\x01"
+        struct.pack_into("<HH", self.elf, 16, 3, 62)
+        self.elf = bytes(self.elf) + b"test fixture"
+        self.sha256 = hashlib.sha256(self.elf).hexdigest()
+        self.approvals = {
+            payload_id: {
+                "tag": "v1.0",
+                "sha256": self.sha256,
+                "evidence": f"https://github.com/{repo}/releases/tag/v1.0",
+            }
+            for payload_id, (repo, *_) in updater.SOURCES.items()
+        }
+        self.releases = {
+            repo: [self.release(repo, filename, "v2.0"), self.release(repo, filename, "v1.0")]
+            for repo, filename, *_ in updater.SOURCES.values()
+        }
+        self.stdout = io.StringIO()
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        for context in (
+            patch.multiple(updater, ROOT=root, CATALOG=self.catalog),
+            patch.object(updater, "github_api", side_effect=lambda repo, _: self.releases[repo]),
+            patch.object(updater, "urlopen", side_effect=lambda *_args, **_kwargs: io.BytesIO(self.elf)),
+            patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}),
+            patch("sys.argv", ["update_catalog.py"]),
+            redirect_stdout(self.stdout),
+            redirect_stderr(io.StringIO()),
+        ):
+            stack.enter_context(context)
+
+    def release(self, repo, filename, tag):
+        return {
+            "tag_name": tag,
+            "draft": False,
+            "prerelease": False,
+            "published_at": "2026-12-01T10:00:00Z",
+            "assets": [{
+                "name": filename,
+                "state": "uploaded",
+                "size": len(self.elf),
+                "digest": f"sha256:{self.sha256}",
+                "browser_download_url": updater.asset_url(repo, tag, filename),
+            }],
+        }
+
+    def run_update(self):
+        self.approvals_file.write_text(json.dumps(self.approvals), encoding="utf-8")
+        return updater.main()
+
+    def test_discovers_newer_release_without_publishing_it(self):
+        self.assertEqual(self.run_update(), 0)
+        self.assertIn("compatibility approval pending", self.stdout.getvalue())
+        published = updater.read_json(self.catalog)
+        self.assertEqual({entry["version"] for entry in published["payloads"]}, {"v1.0"})
+        previous = self.catalog.read_bytes()
+        self.assertEqual(self.run_update(), 0)
+        self.assertIn("Catalog unchanged.", self.stdout.getvalue())
+        self.assertEqual(self.catalog.read_bytes(), previous)
+
+    def test_publishes_approved_upgrade_with_new_url_and_checksum(self):
+        self.assertEqual(self.run_update(), 0)
+        repo, filename, *_ = updater.SOURCES[self.payload_id]
+        new_elf = self.elf + b"new"
+        new_sha256 = hashlib.sha256(new_elf).hexdigest()
+        release = self.releases[repo][0]
+        asset = release["assets"][0]
+        asset.update(size=len(new_elf), digest=f"sha256:{new_sha256}")
+        self.approvals[self.payload_id].update(tag="v2.0", sha256=new_sha256)
+        with patch.object(updater, "urlopen", side_effect=lambda request, **_: io.BytesIO(
+            new_elf if request.full_url == asset["browser_download_url"] else self.elf
+        )):
+            self.assertEqual(self.run_update(), 0)
+        item = updater.read_json(self.catalog)["payloads"][0]
+        self.assertEqual(item["version"], "v2.0")
+        self.assertEqual(item["url"], updater.asset_url(repo, "v2.0", filename))
+        self.assertEqual(item["checksum"], new_sha256)
+
+    def test_failed_release_checks_preserve_previous_catalog(self):
+        self.assertEqual(self.run_update(), 0)
+        previous = self.catalog.read_bytes()
+        repo = updater.SOURCES[self.payload_id][0]
+        release = self.releases[repo][0]
+        asset = release["assets"][0]
+        self.approvals[self.payload_id]["tag"] = "v2.0"
+        with (
+            patch.dict(asset, {"digest": f"sha256:{'0' * 64}"}),
+            self.subTest("GitHub digest mismatch"),
+        ):
+            self.assertEqual(self.run_update(), 1)
+            self.assertEqual(self.catalog.read_bytes(), previous)
+        for data in (b"not an ELF", self.elf[:-1], self.elf[:-1] + b"!"):
+            with (
+                self.subTest(data=data),
+                patch.object(updater, "urlopen", return_value=io.BytesIO(data)),
+            ):
+                self.assertEqual(self.run_update(), 1)
+                self.assertEqual(self.catalog.read_bytes(), previous)
+
+    def test_rejects_replacement_at_same_version(self):
+        self.assertEqual(self.run_update(), 0)
+        previous = self.catalog.read_bytes()
+        self.approvals[self.payload_id]["sha256"] = "0" * 64
+        self.assertEqual(self.run_update(), 1)
+        self.assertEqual(self.catalog.read_bytes(), previous)
+
+    def test_rejects_downgrade(self):
+        self.approvals[self.payload_id]["tag"] = "v2.0"
+        self.assertEqual(self.run_update(), 0)
+        previous = self.catalog.read_bytes()
+        self.approvals[self.payload_id]["tag"] = "v1.0"
+        self.assertEqual(self.run_update(), 1)
+        self.assertEqual(self.catalog.read_bytes(), previous)
+
+    def test_rejects_invalid_catalog(self):
+        self.assertEqual(self.run_update(), 0)
+        original = self.catalog.read_text(encoding="utf-8")
+        for field, value in (("checksum", "invalid"), ("url", "https://example.org/payload.elf")):
+            with self.subTest(field=field):
+                catalog = json.loads(original)
+                catalog["payloads"][0][field] = value
+                with self.assertRaises(ValueError):
+                    updater.validate(catalog)
+        self.catalog.write_text(original.replace('"name":', '"name": "", "name":', 1), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+            updater.read_json(self.catalog)
+
+
+if __name__ == "__main__":
+    unittest.main()
