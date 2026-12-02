@@ -1,13 +1,13 @@
 {
   "ps5-mvfg-base": {
-    "tag": "v0.4",
-    "sha256": "ee6fb62a428aaf1d67d938c9c4950d757126a9b6622b2083c7d3366c70298057",
-    "evidence": "https://github.com/Swordpdf/ps5-mvfg/issues/115"
+    "tag": "v0.8",
+    "sha256": "ef8ab11672fcea4b09a0cbfb22f6415a7c56b5f522b68cb0687a2b2609487796",
+    "evidence": "https://github.com/Swordpdf/ps5-mvfg/releases/tag/v0.8"
   },
   "lpz-framegen": {
-    "tag": "v1.1.1",
-    "sha256": "8990eeb7b90c5d740bed949bc4578288db2bda99c7eba328ce0afd463feccbd0",
-    "evidence": "https://github.com/Lilpez/LPZ-Framegen/issues/6"
+    "tag": "v1.3.1",
+    "sha256": "7d9d2e454d90d6eb76488b67c1369942edaff8e829d6737ef3fbf8db7bb74ae5",
+    "evidence": "https://github.com/Lilpez/LPZ-Framegen/releases/tag/v1.3.1"
   },
   "vi-patch": {
     "tag": "v1.9.1",

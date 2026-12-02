@@ -11,12 +11,12 @@
 
 Το αρχείο χρησιμοποιεί τον μορφότυπο custom repository του PLDMGR, με σταθερά IDs και SHA-256 ανά ELF. [Επίσημος οδηγός](https://github.com/itsPLK/ps5-payload-manager/blob/main/CUSTOM_REPOSITORIES.md)
 
-## Τεκμηρίωση αρχικών εκδόσεων
+## Τεκμηρίωση εκδόσεων
 
-| Payload και ELF | Αρχική έκδοση | Τεκμηρίωση για 13.60 |
+| Payload και ELF | Έκδοση | Τεκμηρίωση για 13.60 |
 | --- | --- | --- |
-| ps5-mvfg (Base PS5), `baseps5.elf` | v0.4 | Το upstream ορίζει το ELF ως build για Base PS5 και περιγράφει τις απαιτήσεις για Lossless Scaling και τη μνήμη GPU. Υπάρχει αναφορά επιτυχούς επιστροφής στη v0.4 σε Base 13.60 από δοκιμή του auto-launcher. Υπάρχει επίσης ξεχωριστή δοκιμή σε FAT 13.60 με προσαρμοσμένο παλαιότερο build. [Release](https://github.com/Swordpdf/ps5-mvfg/releases/tag/v0.4), [#115](https://github.com/Swordpdf/ps5-mvfg/issues/115), [#56](https://github.com/Swordpdf/ps5-mvfg/issues/56) |
-| LPZ-Framegen, `lpz_framegen.elf` | v1.1.1 | Αναφέρθηκε λειτουργία σε FAT 13.60 με SDR, με τρεμόπαιγμα γύρω από τον χαρακτήρα. Άλλη δοκιμή στην ίδια έκδοση αναφέρει crash στο 67% της εσωτερικής ανάλυσης. [Release](https://github.com/Lilpez/LPZ-Framegen/releases/tag/v1.1.1), [#6](https://github.com/Lilpez/LPZ-Framegen/issues/6), [#2](https://github.com/Lilpez/LPZ-Framegen/issues/2) |
+| ps5-mvfg (Base PS5), `baseps5.elf` | v0.8 | Εγκρίθηκε κατόπιν αιτήματος. Το `baseps5.elf` είναι το standalone build για Base PS5. Η v0.8 δοκιμάστηκε upstream σε PS5 Pro 13.00 και η λειτουργία της σε FAT 13.60 παραμένει ανεπιβεβαίωτη. [Release](https://github.com/Swordpdf/ps5-mvfg/releases/tag/v0.8) |
+| LPZ-Framegen, `lpz_framegen.elf` | v1.3.1 | Εγκρίθηκε κατόπιν αιτήματος. Αναφέρθηκε λειτουργία σε FAT 13.60 με SDR και αλλοιώσεις στο κείμενο του παιχνιδιού. [Release](https://github.com/Lilpez/LPZ-Framegen/releases/tag/v1.3.1), [#62](https://github.com/Lilpez/LPZ-Framegen/issues/62) |
 | VI-Patch, `vi-patch.elf` | v1.9.1 | Σε FAT 13.60 αναφέρθηκε κανονική φόρτωση save με **Custom Radio απενεργοποιημένο**. Η ίδια δοκιμή αναφέρει επαναλαμβανόμενο crash με ενεργό Custom Radio. [Release](https://github.com/ZiZc3/VI-Patch/releases/tag/v1.9.1), [#135](https://github.com/ZiZc3/VI-Patch/issues/135) |
 | kstuff-ng, `kstuff.elf` | v1.00 beta | Το release δηλώνει υποστήριξη 13.60 και υπάρχει επιτυχής δοκιμή σε Slim. Η FAT Digital παραμένει ανεπιβεβαίωτη για αυτό το build. Υπάρχουν αναφορές crash με τις v1.01 και v1.02 σε 13.60. [Release](https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.00), [#13](https://github.com/EchoStretch/kstuff-ng/issues/13), [#18](https://github.com/EchoStretch/kstuff-ng/issues/18) |
 | Garlic SaveMgr, `garlic-savemgr.elf` | v2.0.2 | Προστέθηκε κατόπιν αιτήματος για χρήση από υπολογιστή στο τοπικό δίκτυο. Η λειτουργία σε FAT Digital 13.60 παραμένει ανεπιβεβαίωτη. Στη v2.0.2, η εντολή **Delete All Saves** για τίτλο σε USB μπορεί να διαγράψει τα saves του ίδιου τίτλου από την κονσόλα. [Release](https://github.com/earthonion/garlic-savemgr/releases/tag/v2.0.2), [#38](https://github.com/earthonion/garlic-savemgr/pull/38) |
