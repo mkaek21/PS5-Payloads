@@ -18,5 +18,10 @@
     "tag": "v1.00",
     "sha256": "bcd6374418c96c1c52cee0bc2d1940e45d997e4ecd4f81ef032db65ca9aa195c",
     "evidence": "https://github.com/EchoStretch/kstuff-ng/issues/18"
+  },
+  "garlic-savemgr": {
+    "tag": "v2.0.2",
+    "sha256": "b1d8c2b4f8f3f97273a774e4efeda32273ede6217de1be171c816224b98ac277",
+    "evidence": "https://github.com/earthonion/garlic-savemgr/releases/tag/v2.0.2"
   }
 }

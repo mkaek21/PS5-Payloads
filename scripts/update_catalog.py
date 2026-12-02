@@ -36,6 +36,10 @@ SOURCES = {
         "EchoStretch/kstuff-ng", "kstuff.elf", "kstuff-ng",
         "System", "Upstream beta. See catalog README for firmware compatibility and reported regressions.",
     ),
+    "garlic-savemgr": (
+        "earthonion/garlic-savemgr", "garlic-savemgr.elf", "Garlic SaveMgr",
+        "Save Management", "PS5 save manager with a local web UI. See catalog README for firmware and USB caveats.",
+    ),
 }
 
 
@@ -78,7 +82,7 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
 
 
-def validate(catalog):
+def validate(catalog, *, require_all=True):
     if not isinstance(catalog, dict) or set(catalog) != {"name", "payloads"}:
         raise ValueError("Expected the PLDMGR name and payloads wrapper")
     if catalog["name"] != CATALOG_NAME or not isinstance(catalog["payloads"], list):
@@ -103,14 +107,14 @@ def validate(catalog):
         required = {"id", "name", "filename", "url", "version", "last_update", "checksum", "source"}
         if item.keys() != expected.keys() or any(item[key] != expected[key] for key in required):
             raise ValueError(f"{payload_id}: fields or official release URL do not match")
-    if seen != set(SOURCES):
-        raise ValueError("Catalog must contain the four configured payloads")
+    if require_all and seen != set(SOURCES):
+        raise ValueError("Catalog must contain all configured payloads")
 
 
 def read_approvals():
     approvals = read_json(ROOT / "approvals.json")
     if not isinstance(approvals, dict) or set(approvals) != set(SOURCES):
-        raise ValueError("Approvals must contain the four configured payloads")
+        raise ValueError("Approvals must contain all configured payloads")
     for payload_id, approval in approvals.items():
         repo = SOURCES[payload_id][0]
         if (
@@ -250,7 +254,7 @@ def main():
         current = {}
         if CATALOG.exists() or args.check:
             catalog = read_json(CATALOG)
-            validate(catalog)
+            validate(catalog, require_all=args.check)
             current = {item["id"]: item for item in catalog["payloads"]}
         if args.check:
             print("Valid PLDMGR catalog.")

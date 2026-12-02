@@ -125,6 +125,16 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(self.run_update(), 1)
         self.assertEqual(self.catalog.read_bytes(), previous)
 
+    def test_adds_new_source_to_existing_catalog(self):
+        self.assertEqual(self.run_update(), 0)
+        previous = updater.read_json(self.catalog)
+        new_entry = previous["payloads"].pop()
+        self.catalog.write_text(json.dumps(previous), encoding="utf-8")
+        with patch("sys.argv", ["update_catalog.py", "--check"]):
+            self.assertEqual(updater.main(), 1)
+        self.assertEqual(self.run_update(), 0)
+        self.assertEqual(updater.read_json(self.catalog)["payloads"], previous["payloads"] + [new_entry])
+
     def test_rejects_downgrade(self):
         self.approvals[self.payload_id]["tag"] = "v2.0"
         self.assertEqual(self.run_update(), 0)
