@@ -15,9 +15,9 @@
     "evidence": "https://github.com/ZiZc3/VI-Patch/issues/135"
   },
   "kstuff-ng": {
-    "tag": "v1.00",
-    "sha256": "bcd6374418c96c1c52cee0bc2d1940e45d997e4ecd4f81ef032db65ca9aa195c",
-    "evidence": "https://github.com/EchoStretch/kstuff-ng/issues/18"
+    "tag": "v1.02",
+    "sha256": "8c98e80dd2d8f36aadec31cfffc6cd11ca461e8fe5d12c14c4fc8d352d881b3c",
+    "evidence": "https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.02"
   },
   "garlic-savemgr": {
     "tag": "v2.0.2",
