@@ -20,8 +20,8 @@
     "evidence": "https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.03"
   },
   "garlic-savemgr": {
-    "tag": "v2.0.2",
-    "sha256": "b1d8c2b4f8f3f97273a774e4efeda32273ede6217de1be171c816224b98ac277",
-    "evidence": "https://github.com/earthonion/garlic-savemgr/releases/tag/v2.0.2"
+    "tag": "v2.0.3",
+    "sha256": "c615c506151f663187b8d8e1641ae14965a8dcfe05a8ce293a1c362ae874d03f",
+    "evidence": "https://github.com/earthonion/garlic-savemgr/releases/tag/v2.0.3"
   }
 }

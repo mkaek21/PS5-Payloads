@@ -57,12 +57,12 @@
       "id": "garlic-savemgr",
       "name": "Garlic SaveMgr",
       "filename": "garlic-savemgr.elf",
-      "url": "https://github.com/earthonion/garlic-savemgr/releases/download/v2.0.2/garlic-savemgr.elf",
-      "version": "v2.0.2",
-      "last_update": "2026-11-27",
+      "url": "https://github.com/earthonion/garlic-savemgr/releases/download/v2.0.3/garlic-savemgr.elf",
+      "version": "v2.0.3",
+      "last_update": "2026-12-04",
       "description": "PS5 save manager with a local web UI. See catalog README for firmware and USB caveats.",
       "category": "Save Management",
-      "checksum": "b1d8c2b4f8f3f97273a774e4efeda32273ede6217de1be171c816224b98ac277",
+      "checksum": "c615c506151f663187b8d8e1641ae14965a8dcfe05a8ce293a1c362ae874d03f",
       "author": "earthonion",
       "source": "https://github.com/earthonion/garlic-savemgr"
     }
