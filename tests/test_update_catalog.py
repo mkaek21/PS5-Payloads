@@ -17,23 +17,14 @@ class CatalogTests(unittest.TestCase):
         self.addCleanup(fixture.cleanup)
         root = Path(fixture.name)
         self.catalog = root / "payloads.json"
-        self.approvals_file = root / "approvals.json"
         self.payload_id = next(iter(updater.SOURCES))
         self.elf = bytearray(64)
         self.elf[:7] = b"\x7fELF\x02\x01\x01"
         struct.pack_into("<HH", self.elf, 16, 3, 62)
         self.elf = bytes(self.elf) + b"test fixture"
         self.sha256 = hashlib.sha256(self.elf).hexdigest()
-        self.approvals = {
-            payload_id: {
-                "tag": "v1.0",
-                "sha256": self.sha256,
-                "evidence": f"https://github.com/{repo}/releases/tag/v1.0",
-            }
-            for payload_id, (repo, *_) in updater.SOURCES.items()
-        }
         self.releases = {
-            repo: [self.release(repo, filename, "v2.0"), self.release(repo, filename, "v1.0")]
+            repo: [self.release(repo, filename, "v1.0")]
             for repo, filename, *_ in updater.SOURCES.values()
         }
         self.stdout = io.StringIO()
@@ -65,86 +56,111 @@ class CatalogTests(unittest.TestCase):
             }],
         }
 
-    def run_update(self):
-        self.approvals_file.write_text(json.dumps(self.approvals), encoding="utf-8")
-        return updater.main()
-
-    def test_discovers_newer_release_without_publishing_it(self):
-        self.assertEqual(self.run_update(), 0)
-        self.assertIn("compatibility approval pending", self.stdout.getvalue())
-        published = updater.read_json(self.catalog)
-        self.assertEqual({entry["version"] for entry in published["payloads"]}, {"v1.0"})
-        previous = self.catalog.read_bytes()
-        self.assertEqual(self.run_update(), 0)
-        self.assertIn("Catalog unchanged.", self.stdout.getvalue())
-        self.assertEqual(self.catalog.read_bytes(), previous)
-
-    def test_publishes_approved_upgrade_with_new_url_and_checksum(self):
-        self.assertEqual(self.run_update(), 0)
+    def test_publishes_upgrade_without_approval(self):
+        self.assertEqual(updater.main(), 0)
         repo, filename, *_ = updater.SOURCES[self.payload_id]
         new_elf = self.elf + b"new"
         new_sha256 = hashlib.sha256(new_elf).hexdigest()
-        release = self.releases[repo][0]
+        release = self.release(repo, filename, "v2.0")
         asset = release["assets"][0]
         asset.update(size=len(new_elf), digest=f"sha256:{new_sha256}")
-        self.approvals[self.payload_id].update(tag="v2.0", sha256=new_sha256)
+        self.releases[repo].append(release)
+        self.releases[repo].append(self.release(repo, filename, "v3.0") | {"prerelease": True})
         with patch.object(updater, "urlopen", side_effect=lambda request, **_: io.BytesIO(
             new_elf if request.full_url == asset["browser_download_url"] else self.elf
         )):
-            self.assertEqual(self.run_update(), 0)
+            self.assertEqual(updater.main(), 0)
+            previous = self.catalog.read_bytes()
+            self.assertEqual(updater.main(), 0)
         item = updater.read_json(self.catalog)["payloads"][0]
         self.assertEqual(item["version"], "v2.0")
         self.assertEqual(item["url"], updater.asset_url(repo, "v2.0", filename))
         self.assertEqual(item["checksum"], new_sha256)
+        self.assertIn("Catalog unchanged.", self.stdout.getvalue())
+        self.assertEqual(self.catalog.read_bytes(), previous)
 
-    def test_failed_release_checks_preserve_previous_catalog(self):
-        self.assertEqual(self.run_update(), 0)
+    def test_failed_release_checks_preserve_previous_entry(self):
+        self.assertEqual(updater.main(), 0)
         previous = self.catalog.read_bytes()
-        repo = updater.SOURCES[self.payload_id][0]
-        release = self.releases[repo][0]
+        repo, filename, *_ = updater.SOURCES[self.payload_id]
+        release = self.release(repo, filename, "v2.0")
         asset = release["assets"][0]
-        self.approvals[self.payload_id]["tag"] = "v2.0"
-        with (
-            patch.dict(asset, {"digest": f"sha256:{'0' * 64}"}),
-            self.subTest("GitHub digest mismatch"),
-        ):
-            self.assertEqual(self.run_update(), 1)
-            self.assertEqual(self.catalog.read_bytes(), previous)
+        self.releases[repo].append(release)
+        for digest in (None, "sha256:" + "0" * 64):
+            with self.subTest(digest=digest), patch.dict(asset, {"digest": digest}):
+                self.assertEqual(updater.main(), 0)
+                self.assertEqual(self.catalog.read_bytes(), previous)
         for data in (b"not an ELF", self.elf[:-1], self.elf[:-1] + b"!"):
             with (
                 self.subTest(data=data),
-                patch.object(updater, "urlopen", return_value=io.BytesIO(data)),
+                patch.object(updater, "urlopen", side_effect=lambda request, **_: io.BytesIO(
+                    data if request.full_url == asset["browser_download_url"] else self.elf
+                )),
             ):
-                self.assertEqual(self.run_update(), 1)
+                self.assertEqual(updater.main(), 0)
                 self.assertEqual(self.catalog.read_bytes(), previous)
+        self.assertIn("kept v1.0", self.stdout.getvalue())
+
+    def test_failed_source_does_not_block_other_updates(self):
+        self.assertEqual(updater.main(), 0)
+        first, second = list(updater.SOURCES)[:2]
+        for payload_id in (first, second):
+            repo, filename, *_ = updater.SOURCES[payload_id]
+            release = self.release(repo, filename, "v2.0")
+            if payload_id == first:
+                release["assets"][0]["digest"] = None
+            self.releases[repo].append(release)
+        self.assertEqual(updater.main(), 0)
+        items = {item["id"]: item for item in updater.read_json(self.catalog)["payloads"]}
+        self.assertEqual(items[first]["version"], "v1.0")
+        self.assertEqual(items[second]["version"], "v2.0")
 
     def test_rejects_replacement_at_same_version(self):
-        self.assertEqual(self.run_update(), 0)
+        self.assertEqual(updater.main(), 0)
         previous = self.catalog.read_bytes()
-        self.approvals[self.payload_id]["sha256"] = "0" * 64
-        self.assertEqual(self.run_update(), 1)
+        repo = updater.SOURCES[self.payload_id][0]
+        self.releases[repo][0]["assets"][0]["digest"] = "sha256:" + "0" * 64
+        self.assertEqual(updater.main(), 0)
+        self.assertIn("refusing replacement", self.stdout.getvalue())
         self.assertEqual(self.catalog.read_bytes(), previous)
 
+    def test_uses_unified_mvfg_build_from_version_09(self):
+        repo, filename, *_ = updater.SOURCES[self.payload_id]
+        self.releases[repo] = [
+            self.release(repo, "mvfg120.elf", "v0.8"),
+            self.release(repo, "auto-mvfg120.elf", "v1.1"),
+            self.release(repo, filename, "v0.7"),
+        ]
+        self.assertEqual(updater.main(), 0)
+        item = updater.read_json(self.catalog)["payloads"][0]
+        self.assertEqual((item["version"], item["filename"]), ("v0.7", filename))
+        self.releases[repo].append(self.release(repo, "mvfg120.elf", "v0.9"))
+        self.assertEqual(updater.main(), 0)
+        item = updater.read_json(self.catalog)["payloads"][0]
+        self.assertEqual((item["version"], item["filename"]), ("v0.9", "mvfg120.elf"))
+
     def test_adds_new_source_to_existing_catalog(self):
-        self.assertEqual(self.run_update(), 0)
+        self.assertEqual(updater.main(), 0)
         previous = updater.read_json(self.catalog)
         new_entry = previous["payloads"].pop()
         self.catalog.write_text(json.dumps(previous), encoding="utf-8")
         with patch("sys.argv", ["update_catalog.py", "--check"]):
             self.assertEqual(updater.main(), 1)
-        self.assertEqual(self.run_update(), 0)
+        self.assertEqual(updater.main(), 0)
         self.assertEqual(updater.read_json(self.catalog)["payloads"], previous["payloads"] + [new_entry])
 
     def test_rejects_downgrade(self):
-        self.approvals[self.payload_id]["tag"] = "v2.0"
-        self.assertEqual(self.run_update(), 0)
+        repo, filename, *_ = updater.SOURCES[self.payload_id]
+        self.releases[repo].append(self.release(repo, filename, "v2.0"))
+        self.assertEqual(updater.main(), 0)
         previous = self.catalog.read_bytes()
-        self.approvals[self.payload_id]["tag"] = "v1.0"
-        self.assertEqual(self.run_update(), 1)
+        self.releases[repo].pop()
+        self.assertEqual(updater.main(), 0)
+        self.assertIn("refusing downgrade", self.stdout.getvalue())
         self.assertEqual(self.catalog.read_bytes(), previous)
 
     def test_rejects_invalid_catalog(self):
-        self.assertEqual(self.run_update(), 0)
+        self.assertEqual(updater.main(), 0)
         original = self.catalog.read_text(encoding="utf-8")
         for field, value in (("checksum", "invalid"), ("url", "https://example.org/payload.elf")):
             with self.subTest(field=field):

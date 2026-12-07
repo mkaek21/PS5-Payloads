@@ -11,25 +11,22 @@
 
 Το αρχείο χρησιμοποιεί τον μορφότυπο custom repository του PLDMGR, με σταθερά IDs και SHA-256 ανά ELF. [Επίσημος οδηγός](https://github.com/itsPLK/ps5-payload-manager/blob/main/CUSTOM_REPOSITORIES.md)
 
-## Τεκμηρίωση εκδόσεων
+## Συμβατότητα
 
-| Payload και ELF | Έκδοση | Τεκμηρίωση για 13.60 |
-| --- | --- | --- |
-| ps5-mvfg (Base PS5), `baseps5.elf` | v0.8 | Εγκρίθηκε κατόπιν αιτήματος. Το `baseps5.elf` είναι το standalone build για Base PS5. Η v0.8 δοκιμάστηκε upstream σε PS5 Pro 13.00 και η λειτουργία της σε FAT 13.60 παραμένει ανεπιβεβαίωτη. [Release](https://github.com/Swordpdf/ps5-mvfg/releases/tag/v0.8) |
-| LPZ-Framegen, `lpz_framegen.elf` | v1.3.3 | Εγκρίθηκε κατόπιν αιτήματος. Οι σημειώσεις έκδοσης αναφέρουν διορθώσεις για αλλοιώσεις κειμένου σε SDR και εκκίνηση frame generation με τη ρύθμιση 1080p του VI-Patch. [Release](https://github.com/Lilpez/LPZ-Framegen/releases/tag/v1.3.3) |
-| VI-Patch, `vi-patch.elf` | v1.9.2 | Εγκρίθηκε κατόπιν αιτήματος. Οι σημειώσεις έκδοσης αναφέρουν διόρθωση του crash κατά τη φόρτωση save με ενεργό Custom Radio, που είχε αναφερθεί σε FAT 13.60. [Release](https://github.com/ZiZc3/VI-Patch/releases/tag/v1.9.2), [#135](https://github.com/ZiZc3/VI-Patch/issues/135) |
-| kstuff-ng, `kstuff.elf` | v1.03 beta | Εγκρίθηκε κατόπιν αιτήματος. Το release δηλώνει υποστήριξη 13.60 και βελτιώσεις στη σταθερότητα εγκατάστασης FPKG. Η σταθερότητα σε FAT Digital 13.60 παραμένει ανεπιβεβαίωτη. [Release](https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.03) |
-| Garlic SaveMgr, `garlic-savemgr.elf` | v2.0.3 | Εγκρίθηκε για χρήση από υπολογιστή στο τοπικό δίκτυο. Το release διορθώνει σφάλμα στην κρυπτογράφηση φακέλων saves. Η λειτουργία σε FAT Digital 13.60 παραμένει ανεπιβεβαίωτη. Η εντολή **Delete All Saves** για τίτλο σε USB μπορεί ακόμη να διαγράψει τα saves του ίδιου τίτλου από την κονσόλα. [Release](https://github.com/earthonion/garlic-savemgr/releases/tag/v2.0.3), [#38](https://github.com/earthonion/garlic-savemgr/pull/38) |
+Οι τρέχουσες εκδόσεις εμφανίζονται στο [payloads.json](payloads.json). Ο έλεγχος του αρχείου επιβεβαιώνει τη μορφή και την ακεραιότητα του ELF. Η λειτουργία σε FAT Digital 13.60 αξιολογείται από τις δοκιμές για κάθε συγκεκριμένη έκδοση και ρύθμιση.
 
-Τα ELF ελέγχθηκαν ως προς τη μορφή και τα bytes. Η συμβατότητα βασίζεται στις παραπάνω upstream πηγές. Οι δοκιμές αφορούν τα μοντέλα, τις εκδόσεις του παιχνιδιού και τις ρυθμίσεις που περιγράφει κάθε αναφορά. Η κοινή παρουσία στον κατάλογο δεν πιστοποιεί ταυτόχρονη χρήση των mods. [Αναφορά σύγκρουσης LPZ και VI-Patch](https://github.com/ZiZc3/VI-Patch/issues/115)
+- **ps5-mvfg:** από τη v0.9 το standalone `mvfg120.elf` υποστηρίζει απλό PS5 και Pro. Οι σημειώσεις της v0.9 αναφέρουν δοκιμές test builds σε Base PS5 13.60. [Release v0.9](https://github.com/Swordpdf/ps5-mvfg/releases/tag/v0.9)
+- **LPZ-Framegen και VI-Patch:** οι δοκιμές συνδυασμών εξαρτώνται από τις εκδόσεις και τις ενεργές ρυθμίσεις. [LPZ releases](https://github.com/Lilpez/LPZ-Framegen/releases) · [VI-Patch releases](https://github.com/ZiZc3/VI-Patch/releases) · [Αναφορά σύγκρουσης](https://github.com/ZiZc3/VI-Patch/issues/115)
+- **kstuff-ng:** για τη v1.04 υπάρχουν αναφορές με προβλήματα σε FAT 13.60. [Release v1.04](https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.04) · [Αναφορά δοκιμής](https://github.com/EchoStretch/kstuff-ng/issues/30)
+- **Garlic SaveMgr:** στη v2.0.4 η εντολή **Delete All Saves** για τίτλο σε USB μπορεί ακόμη να διαγράψει τα saves του ίδιου τίτλου από την κονσόλα. [Κώδικας v2.0.4](https://github.com/earthonion/garlic-savemgr/blob/v2.0.4/src/main.c#L9782) · [Προτεινόμενη διόρθωση](https://github.com/earthonion/garlic-savemgr/pull/38)
 
 ## Ενημερώσεις
 
-Το workflow **Update payload catalog** ελέγχει τα 30 πιο πρόσφατα releases κάθε upstream κάθε 12 ώρες, στις 00:17 και 12:17 UTC. Για άμεσο έλεγχο, άνοιξε **Actions → Update payload catalog → Run workflow** στον κλάδο **main**. Τα νεότερα tags και η κατάσταση ελέγχου τους εμφανίζονται στο **Summary** κάθε run.
+Το workflow **Update payload catalog** ελέγχει τα 30 πιο πρόσφατα releases κάθε upstream κάθε 12 ώρες, στις 00:17 και 12:17 UTC. Για άμεσο έλεγχο, άνοιξε **Actions → Update payload catalog → Run workflow** στον κλάδο **main**. Το αποτέλεσμα για κάθε payload εμφανίζεται στο **Summary**.
 
-Για να εγκρίνεις νέα έκδοση, έλεγξε πρώτα την τεκμηρίωση συμβατότητας για 13.60 και τις αναφορές προβλημάτων. Στο [approvals.json](approvals.json), ενημέρωσε το `tag`, το `sha256` του συγκεκριμένου ELF και το `evidence` με σύνδεσμο προς τα upstream τεκμήρια. Το επόμενο run υπολογίζει το SHA-256 από το πραγματικό αρχείο, το συγκρίνει με το digest του GitHub και την έγκριση, επικυρώνει το JSON και δημοσιεύει την αλλαγή στο `main`.
+Η νεότερη αριθμημένη έκδοση κάθε επίσημου αποθετηρίου δημοσιεύεται αυτόματα, χωρίς χειροκίνητη έγκριση, εφόσον περιλαμβάνει το αναμενόμενο ELF και το SHA-256 του αρχείου συμφωνεί με το digest του GitHub. Το workflow παραλείπει drafts και εκδόσεις που το GitHub έχει σημάνει ως prerelease. Εκδόσεις με την ένδειξη Beta στις σημειώσεις τους ακολουθούν τη σήμανσή τους στο GitHub.
 
-Ένα καινούργιο release χρειάζεται έγκριση πριν μπει στον κατάλογο. Αν αποτύχει η λήψη, ο έλεγχος του ELF ή του checksum, η εκτέλεση αποτυγχάνει και διατηρείται ο προηγούμενος κατάλογος. Αλλαγή checksum στο ίδιο tag και υποβάθμιση έκδοσης απορρίπτονται.
+Αν αποτύχει η λήψη ή η επαλήθευση μιας έκδοσης, διατηρείται η προηγούμενη εγγραφή για αυτό το payload. Οι άλλες επαληθευμένες ενημερώσεις μπορούν να δημοσιευτούν στον ίδιο έλεγχο. Αλλαγή του ELF στο ίδιο tag και υποβάθμιση έκδοσης απορρίπτονται.
 
 ## Τοπικοί έλεγχοι
 

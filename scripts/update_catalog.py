@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover upstream releases and publish approved PS5 ELF assets."""
+"""Discover upstream releases and publish verified PS5 ELF assets."""
 
 import argparse
 import hashlib
@@ -52,8 +52,16 @@ def asset_url(repo, tag, filename):
     return f"https://github.com/{repo}/releases/download/{tag}/{filename}"
 
 
-def entry(payload_id, tag, checksum, published):
-    repo, filename, name, category, description = SOURCES[payload_id]
+def asset_filenames(payload_id, tag):
+    filename = SOURCES[payload_id][1]
+    if payload_id == "ps5-mvfg-base" and version(tag) >= version("v0.9"):
+        # v0.9 unified the standalone Base and Pro builds under mvfg120.elf.
+        return (filename, "mvfg120.elf")
+    return (filename,)
+
+
+def entry(payload_id, tag, checksum, published, filename):
+    repo, _, name, category, description = SOURCES[payload_id]
     return {
         "id": payload_id,
         "name": name,
@@ -103,30 +111,15 @@ def validate(catalog, *, require_all=True):
             raise ValueError(f"{payload_id}: invalid version or SHA-256")
         if date.fromisoformat(published).isoformat() != published:
             raise ValueError(f"{payload_id}: last_update must be YYYY-MM-DD")
-        expected = entry(payload_id, tag, checksum, published)
+        filename = item.get("filename")
+        if filename not in asset_filenames(payload_id, tag):
+            raise ValueError(f"{payload_id}: unexpected ELF filename for {tag}")
+        expected = entry(payload_id, tag, checksum, published, filename)
         required = {"id", "name", "filename", "url", "version", "last_update", "checksum", "source"}
         if item.keys() != expected.keys() or any(item[key] != expected[key] for key in required):
             raise ValueError(f"{payload_id}: fields or official release URL do not match")
     if require_all and seen != set(SOURCES):
         raise ValueError("Catalog must contain all configured payloads")
-
-
-def read_approvals():
-    approvals = read_json(ROOT / "approvals.json")
-    if not isinstance(approvals, dict) or set(approvals) != set(SOURCES):
-        raise ValueError("Approvals must contain all configured payloads")
-    for payload_id, approval in approvals.items():
-        repo = SOURCES[payload_id][0]
-        if (
-            not isinstance(approval, dict)
-            or set(approval) != {"tag", "sha256", "evidence"}
-            or not all(isinstance(value, str) for value in approval.values())
-            or not TAG.fullmatch(approval["tag"])
-            or not SHA256.fullmatch(approval["sha256"])
-            or not approval["evidence"].startswith(f"https://github.com/{repo}/")
-        ):
-            raise ValueError(f"{payload_id}: invalid release approval")
-    return approvals
 
 
 def github_api(repo, endpoint):
@@ -154,13 +147,19 @@ def official_asset(release, repo, filename, tag):
     return asset
 
 
-def verify_asset(asset, approved_checksum):
+def asset_checksum(asset):
+    digest = asset.get("digest") or ""
+    checksum = digest.removeprefix("sha256:")
+    if digest == checksum or not SHA256.fullmatch(checksum):
+        raise ValueError(f"{asset['name']}: missing or invalid GitHub SHA-256 digest")
+    return checksum
+
+
+def verify_asset(asset, checksum):
     filename = asset["name"]
     declared_size = asset["size"]
     if not 64 <= declared_size <= MAX_ASSET_BYTES:
         raise ValueError(f"{filename}: unexpected asset size")
-    if asset.get("digest") != f"sha256:{approved_checksum}":
-        raise ValueError(f"{filename}: GitHub digest differs from the approved SHA-256")
 
     digest = hashlib.sha256()
     request = Request(asset["browser_download_url"], headers={"User-Agent": "PS5-Payloads"})
@@ -179,52 +178,64 @@ def verify_asset(asset, approved_checksum):
             if size > declared_size:
                 raise ValueError(f"{filename}: download exceeds the GitHub asset size")
             digest.update(chunk)
-    if size != declared_size or digest.hexdigest() != approved_checksum:
-        raise ValueError(f"{filename}: downloaded bytes differ from the approved asset")
+    if size != declared_size or digest.hexdigest() != checksum:
+        raise ValueError(f"{filename}: downloaded bytes differ from the GitHub asset digest or size")
     return digest.hexdigest()
 
 
-def update(approvals, current):
+def latest_asset(payload_id, repo):
+    releases = github_api(repo, "?per_page=30")
+    candidates = (
+        release for release in releases
+        if not release["draft"] and not release["prerelease"] and TAG.fullmatch(release["tag_name"])
+    )
+    for release in sorted(candidates, key=lambda release: version(release["tag_name"]), reverse=True):
+        tag = release["tag_name"]
+        names = {asset["name"] for asset in release["assets"]}
+        for filename in asset_filenames(payload_id, tag):
+            if filename in names:
+                return release, official_asset(release, repo, filename, tag)
+    raise ValueError("no published release with the expected ELF found")
+
+
+def update_entry(payload_id, repo, old):
+    release, asset = latest_asset(payload_id, repo)
+    tag = release["tag_name"]
+    if old and version(tag) < version(old["version"]):
+        raise ValueError(f"refusing downgrade to {tag}")
+    checksum = asset_checksum(asset)
+    if old and version(tag) == version(old["version"]) and (
+        tag != old["version"] or checksum != old["checksum"] or asset["name"] != old["filename"]
+    ):
+        raise ValueError(f"refusing replacement of published version {old['version']}")
+    verified = verify_asset(asset, checksum)
+    return entry(payload_id, tag, verified, release["published_at"][:10], asset["name"])
+
+
+def update(current):
     entries = []
     summary = []
-    for payload_id, (repo, filename, *_) in SOURCES.items():
-        approval = approvals[payload_id]
-        tag = approval["tag"]
-        checksum = approval["sha256"]
+    for payload_id, (repo, *_) in SOURCES.items():
         old = current.get(payload_id)
-        if old and (
-            version(tag) < version(old["version"])
-            or (version(tag) == version(old["version"]) and
-                (tag != old["version"] or checksum != old["checksum"]))
-        ):
-            raise ValueError(f"{payload_id}: refusing a downgrade or replacement of a published version")
+        try:
+            item = update_entry(payload_id, repo, old)
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            if old is None:
+                raise ValueError(f"{repo}: {error}") from error
+            item = old
+            status = f"kept {old['version']}: {error}"
+        else:
+            status = f"verified {item['version']} ({item['filename']})"
+            if old is None or old["version"] != item["version"]:
+                status += " — new catalog version"
+        entries.append(item)
+        summary.append(f"- {repo}: {status}")
 
-        releases = github_api(repo, "?per_page=30")
-        for release in releases:
-            candidate = release["tag_name"]
-            if release["draft"] or not TAG.fullmatch(candidate) or version(candidate) <= version(tag):
-                continue
-            if release["prerelease"]:
-                status = "prerelease"
-            elif not any(asset["name"] == filename for asset in release["assets"]):
-                status = f"missing {filename}"
-            else:
-                status = "compatibility approval pending"
-            summary.append(f"- [{repo} {candidate}](https://github.com/{repo}/releases/tag/{candidate}) — {status}")
-
-        release = next((release for release in releases if release["tag_name"] == tag), None)
-        if release is None:
-            release = github_api(repo, f"/tags/{tag}")
-        asset = official_asset(release, repo, filename, tag)
-        verified_checksum = verify_asset(asset, checksum)
-        entries.append(entry(payload_id, tag, verified_checksum, release["published_at"][:10]))
-        print(f"Verified {repo} {tag} {filename}")
-
-    report = "\n".join(summary) if summary else "No newer releases found."
+    report = "\n".join(summary)
     print(report)
     if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary_path, "a", encoding="utf-8") as handle:
-            handle.write(f"### Newer upstream releases\n\n{report}\n")
+            handle.write(f"### Upstream release checks\n\n{report}\n")
     return {"name": CATALOG_NAME, "payloads": entries}
 
 
@@ -250,7 +261,6 @@ def main():
     parser.add_argument("--check", action="store_true", help="validate the local catalog without networking")
     args = parser.parse_args()
     try:
-        approvals = read_approvals()
         current = {}
         if CATALOG.exists() or args.check:
             catalog = read_json(CATALOG)
@@ -259,7 +269,7 @@ def main():
         if args.check:
             print("Valid PLDMGR catalog.")
             return 0
-        result = update(approvals, current)
+        result = update(current)
         validate(result)
         write_catalog(result)
     except (ValueError, KeyError, TypeError, OSError) as error:
