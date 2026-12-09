@@ -40,6 +40,10 @@ SOURCES = {
         "earthonion/garlic-savemgr", "garlic-savemgr.elf", "Garlic SaveMgr",
         "Save Management", "PS5 save manager with a local web UI. See catalog README for firmware and USB caveats.",
     ),
+    "nexhen-ps5": (
+        "ItsJokerZz/nexHEN", "nexHEN-PS5.elf", "nexHEN (PS5)",
+        "System", "Homebrew enabler with a native toolbox and plugin support for PS5.",
+    ),
 }
 
 

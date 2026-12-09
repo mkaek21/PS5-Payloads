@@ -19,6 +19,7 @@
 - **LPZ-Framegen και VI-Patch:** οι δοκιμές συνδυασμών εξαρτώνται από τις εκδόσεις και τις ενεργές ρυθμίσεις. [LPZ releases](https://github.com/Lilpez/LPZ-Framegen/releases) · [VI-Patch releases](https://github.com/ZiZc3/VI-Patch/releases) · [Αναφορά σύγκρουσης](https://github.com/ZiZc3/VI-Patch/issues/115)
 - **kstuff-ng:** για τη v1.04 υπάρχουν αναφορές με προβλήματα σε FAT 13.60. [Release v1.04](https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.04) · [Αναφορά δοκιμής](https://github.com/EchoStretch/kstuff-ng/issues/30)
 - **Garlic SaveMgr:** στη v2.0.4 η εντολή **Delete All Saves** για τίτλο σε USB μπορεί ακόμη να διαγράψει τα saves του ίδιου τίτλου από την κονσόλα. [Κώδικας v2.0.4](https://github.com/earthonion/garlic-savemgr/blob/v2.0.4/src/main.c#L9782) · [Προτεινόμενη διόρθωση](https://github.com/earthonion/garlic-savemgr/pull/38)
+- **nexHEN:** ο κατάλογος χρησιμοποιεί το επίσημο `nexHEN-PS5.elf`. Υπάρχουν αναφορές λειτουργίας της v1.00 σε 13.60 με περιορισμούς σε επιμέρους λειτουργίες. Η σταθερότητα σε FAT Digital 13.60 παραμένει ανεπιβεβαίωτη. [Επίσημος οδηγός](https://github.com/ItsJokerZz/nexHEN#getting-started) · [Αναφορά για φακέλους](https://github.com/ItsJokerZz/nexHEN/issues/33)
 
 ## Ενημερώσεις
 

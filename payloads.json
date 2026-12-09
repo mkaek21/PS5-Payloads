@@ -65,6 +65,19 @@
       "checksum": "b2044181f43c3a5372796f56e2fffe866374b0523ecc985bc5edb9dcb488caf2",
       "author": "earthonion",
       "source": "https://github.com/earthonion/garlic-savemgr"
+    },
+    {
+      "id": "nexhen-ps5",
+      "name": "nexHEN (PS5)",
+      "filename": "nexHEN-PS5.elf",
+      "url": "https://github.com/ItsJokerZz/nexHEN/releases/download/v1.00/nexHEN-PS5.elf",
+      "version": "v1.00",
+      "last_update": "2026-12-08",
+      "description": "Homebrew enabler with a native toolbox and plugin support for PS5.",
+      "category": "System",
+      "checksum": "197bf3959d973f1b159c1b3acb9f00dd98e0657864d4c19a592304fd994077b0",
+      "author": "ItsJokerZz",
+      "source": "https://github.com/ItsJokerZz/nexHEN"
     }
   ]
 }
